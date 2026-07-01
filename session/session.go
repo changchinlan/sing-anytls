@@ -42,6 +42,7 @@ type Session struct {
 	peerVersion byte
 
 	// client
+	clientID    string
 	isClient    bool
 	sendPadding bool
 	buffering   bool
@@ -52,9 +53,13 @@ type Session struct {
 	onNewStream func(stream *Stream)
 }
 
-func NewClientSession(conn net.Conn, _padding *atomic.TypedValue[*padding.PaddingFactory], logger logger.Logger) *Session {
+func NewClientSession(conn net.Conn, _padding *atomic.TypedValue[*padding.PaddingFactory], logger logger.Logger, clientID string) *Session {
+	if clientID == "" {
+		clientID = util.Verison
+	}
 	s := &Session{
 		conn:        conn,
+		clientID:    clientID,
 		isClient:    true,
 		sendPadding: true,
 		padding:     _padding,
@@ -85,7 +90,7 @@ func (s *Session) Run() {
 
 	settings := util.StringMap{
 		"v":           "2",
-		"client":      util.Verison,
+		"client":      s.clientID,
 		"padding-md5": s.padding.Load().Md5,
 	}
 	f := newFrame(cmdSettings, 0)

@@ -20,7 +20,8 @@ type Client struct {
 	die       context.Context
 	dieCancel context.CancelFunc
 
-	dialOut util.DialOutFunc
+	dialOut  util.DialOutFunc
+	clientID string
 
 	sessionCounter atomic.Uint64
 
@@ -38,12 +39,13 @@ type Client struct {
 	logger logger.Logger
 }
 
-func NewClient(ctx context.Context, logger logger.Logger, dialOut util.DialOutFunc,
+func NewClient(ctx context.Context, logger logger.Logger, clientID string, dialOut util.DialOutFunc,
 	_padding *atomic.TypedValue[*padding.PaddingFactory], idleSessionCheckInterval, idleSessionTimeout time.Duration, minIdleSession int,
 ) *Client {
 	c := &Client{
 		sessions:           make(map[uint64]*Session),
 		dialOut:            dialOut,
+		clientID:           clientID,
 		padding:            _padding,
 		idleSessionTimeout: idleSessionTimeout,
 		minIdleSession:     minIdleSession,
@@ -131,7 +133,7 @@ func (c *Client) createSession(ctx context.Context) (*Session, error) {
 		return nil, err
 	}
 
-	session := NewClientSession(underlying, c.padding, c.logger)
+	session := NewClientSession(underlying, c.padding, c.logger, c.clientID)
 	session.seq = c.sessionCounter.Add(1)
 	session.dieHook = func() {
 		c.idleSessionLock.Lock()
